@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>X-MEN: ÚLTIMA RESISTENCIA - FRAGRANCE DOOMSDAY</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0a0305;
+    overflow: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #f8fafc;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  #ui-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px 18px;
+  }
+  .top-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .panel {
+    background: rgba(15, 10, 18, 0.78);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    border-radius: 10px;
+    padding: 10px 14px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  }
+  .bar-wrap {
+    width: 220px;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 0.12s ease-out;
+  }
+  #hp-fill { background: linear-gradient(90deg, #dc2626, #facc15); width: 100%; }
+  #ult-fill { background: linear-gradient(90deg, #2563eb, #38bdf8, #ffffff); width: 0%; }
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .center-hud {
+    text-align: center;
+    flex: 1;
+    min-width: 200px;
+  }
+  .wave-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #fca5a5;
+    text-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+  }
+  .score-text {
+    font-size: 22px;
+    font-weight: 900;
+    color: #fef08a;
+    margin-top: 2px;
+  }
+  #boss-hud {
+    display: none;
+    width: min(560px, 90vw);
+    margin: 8px auto 0;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(96, 165, 250, 0.55);
+    border-radius: 10px;
+    padding: 8px 14px;
+  }
+  #boss-bar-wrap {
+    width: 100%;
+    height: 14px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  #boss-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #1d4ed8, #38bdf8, #e0f2fe);
+    transition: width 0.1s linear;
+  }
+  .bottom-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .controls-panel {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  button.hud-btn {
+    background: rgba(30, 41, 59, 0.9);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+  }
+  button.hud-btn:hover { background: rgba(51, 65, 85, 0.95); }
+  button.hud-btn:active { transform: scale(0.96); }
+  button.ult-ready {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    border-color: #fde047;
+    color: #fef08a;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.85);
+    animation: pulseBtn 1s infinite alternate;
+  }
+  @keyframes pulseBtn {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
+  }
+  .overlay-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(35, 8, 14, 0.86), rgba(5, 2, 6, 0.96));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 20;
+  }
+  .modal-card {
+    max-width: 620px;
+    width: 100%;
+    background: rgba(15, 12, 22, 0.94);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 16px;
+    padding: 26px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+  }
+  .modal-card h1 {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #f87171;
+    margin-bottom: 6px;
+  }
+  .modal-card p {
+    font-size: 14px;
+    color: #cbd5e1;
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .enemy-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+    text-align: left;
+  }
+  .enemy-tag {
+    background: rgba(30, 41, 59, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .enemy-tag strong { color: #fde047; display: block; margin-bottom: 2px; }
+  .btn-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .primary-btn {
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    color: #fff;
+    border: 1px solid #fca5a5;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+  }
+  .primary-btn:hover { filter: brightness(1.12); }
+  .secondary-btn {
+    background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+    color: #fff;
+    border: 1px solid #93c5fd;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  table.leaderboard {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 16px;
+    font-size: 13px;
+  }
+  table.leaderboard th, table.leaderboard td {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  table.leaderboard th { color: #fde047; text-transform: uppercase; font-size: 11px; }
+  input.initials-input {
+    background: #1e293b;
+    border: 1px solid #facc15;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    text-align: center;
+    width: 90px;
+    padding: 6px;
+    border-radius: 6px;
+    text-transform: uppercase;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="ui-layer">
+  <div>
+    <div class="top-hud">
+      <div class="panel">
+        <div class="label-row">
+          <span>CYCLOPS (INTEGRIDAD)</span>
+          <span id="hp-text">100%</span>
+        </div>
+        <div class="bar-wrap"><div id="hp-fill" class="bar-fill"></div></div>
+        <div class="label-row" style="margin-top:8px;">
+          <span>DEFINITIVA [F]</span>
+          <span id="ult-text">0%</span>
+        </div>
+        <div class="bar-wrap"><div id="ult-fill" class="bar-fill"></div></div>
+      </div>
+
+      <div class="center-hud">
+        <div class="wave-title" id="wave-label">INCURSIÓN — RONDA 1 / 5</div>
+        <div class="score-text" id="score-label">0 PTS</div>
+        <div id="fatigue-label" style="font-size:11px;color:#fda4af;margin-top:2px;">ESTADO DEL TRAJE: ÓPTIMO</div>
+      </div>
+
+      <div class="panel" style="text-align:right;">
+        <div class="label-row" style="justify-content:flex-end;gap:8px;">
+          <span>POTENCIA VISOR:</span>
+          <span id="power-label" style="color:#fde047;">1.0x</span>
+        </div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:4px;" id="charge-rate-label">
+          Recarga Definitiva: Normal
+        </div>
+        <div style="font-size:11px;color:#93c5fd;margin-top:2px;" id="mode-badge">
+          MODO HISTORIA
+        </div>
+      </div>
+    </div>
+
+    <div id="boss-hud">
+      <div class="label-row">
+        <span style="color:#7dd3fc;">JEFE LÍDER: ART OF UNIVERSE (LATTAFA PRIDE)</span>
+        <span id="boss-hp-text">100%</span>
+      </div>
+      <div id="boss-bar-wrap"><div id="boss-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="bottom-hud">
+    <div class="panel controls-panel">
+      <button class="hud-btn" id="btn-pow-down" title="Tecla Q">− Potencia [Q]</button>
+      <button class="hud-btn" id="btn-pow-up" title="Tecla E">+ Potencia [E]</button>
+      <button class="hud-btn" id="btn-ult" title="Tecla F o Clic Derecho">MEGARRAYO DEFINITIVO [F]</button>
+      <button class="hud-btn" id="btn-sound">Sonido: ON</button>
+    </div>
+    <div class="panel" style="font-size:11px;color:#cbd5e1;">
+      Mantén <b>Clic Izquierdo</b> o <b>Espacio</b> para disparar • <b>Q/E</b> o <b>Rueda</b> ajusta potencia • <b>F</b> lanza Megarrayo (4s)
+    </div>
+  </div>
+</div>
+
+<!-- PANTALLA INICIAL -->
+<div id="start-screen" class="overlay-screen">
+  <div class="modal-card">
+    <h1>X-MEN: ÚLTIMA RESISTENCIA</h1>
+    <p>
+      En las afueras de la Mansión X bajo una incursión de cielo rojo, <b>Cyclops</b> resiste de rodillas contra la invasión de fragancias cósmicas. Ajusta la potencia de tu visor (a mayor potencia, más tarda en cargar la definitiva) y desata el <b>Megarrayo Definitivo [F]</b> de pantalla completa durante 4 segundos.
+    </p>
+    <div class="enemy-preview-grid">
+      <div class="enemy-tag">
+        <strong>1. Starry Night (Montale)</strong>
+        Frasco negro-fucsia metálico con colgante dorado. Rápido y letal.
+      </div>
+      <div class="enemy-tag">
+        <strong>2. Mandarin Sky (Odyssey)</strong>
+        Cantimplora naranja con funda celeste. Blindaje pesado.
+      </div>
+      <div class="enemy-tag">
+        <strong>3. Hawas Ice (Rasasi)</strong>
+        Vidrio azul hielo con tapón blanco. Ataque aéreo con ráfagas gélidas.
+      </div>
+      <div class="enemy-tag">
+        <strong>LÍDER: Art of Universe</strong>
+        Placa planetaria con Tierra y Saturno. Escudo orbital y meteoros.
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="primary-btn" id="start-story-btn">JUGAR MODO HISTORIA</button>
+      <button class="secondary-btn" id="start-endless-btn">MODO INFINITO</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANTALLA FINAL / RÉCORDS -->
+<div id="end-screen" class="overlay-screen hidden">
+  <div class="modal-card">
+    <h1 id="end-title">FIN DE LA RESISTENCIA</h1>
+    <p id="end-subtitle">Puntuación final obtenida en la incursión.</p>
+    <div id="save-score-box" style="margin-bottom:12px;">
+      <span style="font-size:13px;margin-right:8px;">Tus iniciales:</span>
+      <input type="text" id="initials-input" class="initials-input" maxlength="3" value="XMN" />
+      <button class="hud-btn" id="save-score-btn" style="margin-left:6px;background:#ca8a04;color:#000;">Guardar Récord</button>
+    </div>
+    <table class="leaderboard">
+      <thead>
+        <tr><th>#</th><th>Agente</th><th>Modo</th><th>Ronda</th><th>Puntos</th></tr>
+      </thead>
+      <tbody id="leaderboard-body"></tbody>
+    </table>
+    <div class="btn-row">
+      <button class="primary-btn" id="replay-story-btn">REINTENTAR HISTORIA</button>
+      <button class="secondary-btn" id="replay-endless-btn">CONTINUAR EN MODO INFINITO</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let W = canvas.width = window.innerWidth;
+  let H = canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  });
+
+  // Audio Web API sintetizado
+  let audioCtx = null;
+  let soundEnabled = true;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, type, dur, vol = 0.08, slideTo = null) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  // Estado del juego
+  const STATE = {
+    mode: 'story', // 'story' | 'endless' | 'cinematic' | 'gameover'
+    running: false,
+    round: 1,
+    maxStoryRounds: 5,
+    score: 0,
+    hp: 100,
+    maxHp: 100,
+    ultCharge: 0,
+    ultActiveTimer: 0, // hasta 4.0s
+    ultMaxDuration: 4.0,
+    beamPower: 1.0, // 1.0 a 3.0
+    firing: false,
+    mouseX: W * 0.7,
+    mouseY: H * 0.5,
+    shake: 0,
+    flashAlpha: 0,
+    time: 0,
+    roundKills: 0,
+    roundTarget: 8,
+    spawnTimer: 0,
+    bossSpawned: false,
+    cinematicTimer: 0,
+    blackbirdX: 0,
+    blackbirdY: 0
+  };
+
+  const enemies = [];
+  const projectiles = [];
+  const particles = [];
+  const grassBlades = [];
+  const ashes = [];
+
+  function initEnvironment() {
+    grassBlades.length = 0;
+    for (let i = 0; i < 180; i++) {
+      grassBlades.push({
+        x: Math.random() * 2000,
+        h: 10 + Math.random() * 18,
+        phase: Math.random() * Math.PI * 2,
+        tone: Math.random()
+      });
+    }
+    ashes.length = 0;
+    for (let i = 0; i < 65; i++) {
+      ashes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 1 + Math.random() * 2.5,
+        vx: -20 - Math.random() * 40,
+        vy: -10 + Math.random() * 25
+      });
+    }
+  }
+  initEnvironment();
+
+  // Controles
+  window.addEventListener('mousemove', e => {
+    STATE.mouseX = e.clientX;
+    STATE.mouseY = e.clientY;
+  });
+  window.addEventListener('mousedown', e => {
+    if (!STATE.running) return;
+    ensureAudio();
+    if (e.button === 0) STATE.firing = true;
+    if (e.button === 2) triggerUltimate();
+  });
+  window.addEventListener('mouseup', e => {
+    if (e.button === 0) STATE.firing = false;
+  });
+  window.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('touchstart', e => {
+    if (!STATE.running) return;
+    ensureAudio();
+    STATE.firing = true;
+    if (e.touches[0]) {
+      STATE.mouseX = e.touches[0].clientX;
+      STATE.mouseY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (e.touches[0]) {
+      STATE.mouseX = e.touches[0].clientX;
+      STATE.mouseY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+  window.addEventListener('touchend', () => { STATE.firing = false; });
+
+  window.addEventListener('wheel', e => {
+    if (!STATE.running) return;
+    adjustPower(e.deltaY < 0 ? 0.25 : -0.25);
+  });
+
+  window.addEventListener('keydown', e => {
+    if (!STATE.running) return;
+    if (e.code === 'Space') { e.preventDefault(); STATE.firing = true; }
+    if (e.code === 'KeyQ') adjustPower(-0.25);
+    if (e.code === 'KeyE') adjustPower(0.25);
+    if (e.code === 'KeyF') triggerUltimate();
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') STATE.firing = false;
+  });
+
+  document.getElementById('btn-pow-down').onclick = () => adjustPower(-0.25);
+  document.getElementById('btn-pow-up').onclick = () => adjustPower(0.25);
+  document.getElementById('btn-ult').onclick = () => triggerUltimate();
+  document.getElementById('btn-sound').onclick = (e) => {
+    soundEnabled = !soundEnabled;
+    e.target.textContent = `Sonido: ${soundEnabled ? 'ON' : 'OFF'}`;
+  };
+
+  function adjustPower(delta) {
+    STATE.beamPower = Math.max(1.0, Math.min(3.0, +(STATE.beamPower + delta).toFixed(2)));
+    playTone(260 + STATE.beamPower * 120, 'triangle', 0.08, 0.06);
+    updateHud();
+  }
+
+  function triggerUltimate() {
+    if (STATE.ultCharge < 100 || STATE.ultActiveTimer > 0 || STATE.mode === 'cinematic') return;
+    STATE.ultCharge = 0;
+    STATE.ultActiveTimer = STATE.ultMaxDuration; // 4 segundos completos
+    STATE.shake = 22;
+    STATE.flashAlpha = 0.75;
+    projectiles.length = 0; // limpia disparos enemigos
+    playTone(110, 'sawtooth', 1.2, 0.18, 42);
+    playTone(440, 'sine', 0.9, 0.12, 880);
+    updateHud();
+  }
+
+  function startGame(mode) {
+    ensureAudio();
+    STATE.mode = mode;
+    STATE.running = true;
+    STATE.round = 1;
+    STATE.score = 0;
+    STATE.hp = 100;
+    STATE.ultCharge = 0;
+    STATE.ultActiveTimer = 0;
+    STATE.beamPower = 1.0;
+    STATE.roundKills = 0;
+    STATE.roundTarget = 7;
+    STATE.spawnTimer = 0.5;
+    STATE.bossSpawned = false;
+    STATE.cinematicTimer = 0;
+    enemies.length = 0;
+    projectiles.length = 0;
+    particles.length = 0;
+
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('end-screen').classList.add('hidden');
+    document.getElementById('boss-hud').style.display = 'none';
+    document.getElementById('mode-badge').textContent = mode === 'story' ? 'MODO HISTORIA' : 'MODO INFINITO';
+    updateHud();
+  }
+
+  document.getElementById('start-story-btn').onclick = () => startGame('story');
+  document.getElementById('start-endless-btn').onclick = () => startGame('endless');
+  document.getElementById('replay-story-btn').onclick = () => startGame('story');
+  document.getElementById('replay-endless-btn').onclick = () => startGame('endless');
+
+  // Creación de enemigos perfumes
+  function spawnEnemy(forcedType = null) {
+    const types = ['starry', 'mandarin', 'hawas'];
+    const type = forcedType || types[Math.floor(Math.random() * types.length)];
+    const scaleMult = 1 + (STATE.round - 1) * 0.14;
+
+    if (type === 'starry') {
+      // Starry Night (Montale): Rápido
+      enemies.push({
+        type: 'starry',
+        name: 'Starry Night',
+        x: W + 60,
+        y: H * (0.28 + Math.random() * 0.52),
+        w: 44,
+        h: 112,
+        vx: -(165 + Math.random() * 55 + STATE.round * 10),
+        vy: 0,
+        hp: 55 * scaleMult,
+        maxHp: 55 * scaleMult,
+        shootTimer: 1.4 + Math.random(),
+        phase: Math.random() * Math.PI * 2,
+        scoreVal: 150
+      });
+    } else if (type === 'mandarin') {
+      // Mandarin Sky (Odyssey): Blindado pesado terrestre/bajo
+      enemies.push({
+        type: 'mandarin',
+        name: 'Mandarin Sky',
+        x: W + 70,
+        y: H * 0.78 - 55,
+        w: 68,
+        h: 108,
+        vx: -(75 + STATE.round * 5),
+        vy: 0,
+        hp: 155 * scaleMult,
+        maxHp: 155 * scaleMult,
+        shootTimer: 2.0 + Math.random(),
+        phase: Math.random() * Math.PI * 2,
+        scoreVal: 260
+      });
+    } else if (type === 'hawas') {
+      // Hawas Ice (Rasasi): Aéreo oscilante
+      enemies.push({
+        type: 'hawas',
+        name: 'Hawas Ice',
+        x: W + 65,
+        y: H * (0.22 + Math.random() * 0.35),
+        w: 58,
+        h: 104,
+        vx: -(115 + STATE.round * 7),
+        vy: 0,
+        hp: 85 * scaleMult,
+        maxHp: 85 * scaleMult,
+        shootTimer: 1.6 + Math.random(),
+        phase: Math.random() * Math.PI * 2,
+        scoreVal: 200
+      });
+    } else if (type === 'boss') {
+      // Jefe Líder: Art of Universe (Lattafa Pride)
+      const bossHp = (STATE.mode === 'story' ? 1600 : 1900 + STATE.round * 250);
+      enemies.push({
+        type: 'boss',
+        name: 'Art of Universe',
+        x: W + 140,
+        targetX: W * 0.76,
+        y: H * 0.48,
+        w: 118,
+        h: 196,
+        vx: -90,
+        vy: 0,
+        hp: bossHp,
+        maxHp: bossHp,
+        shootTimer: 1.5,
+        specialTimer: 4.5,
+        shieldTimer: 0,
+        phase: 0,
+        scoreVal: 2500
+      });
+      document.getElementById('boss-hud').style.display = 'block';
+    }
+  }
+
+  function spawnSparks(x, y, color, count = 8, speed = 180) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 30,
+        life: 0.25 + Math.random() * 0.35,
+        maxLife: 0.6,
+        color,
+        size: 1.5 + Math.random() * 2.8
+      });
+    }
+  }
+
+  // Coordenadas de Cyclops (de rodillas en el lado izquierdo)
+  function getCyclopsPos() {
+    const groundY = H * 0.83;
+    return {
+      x: Math.max(105, W * 0.12),
+      y: groundY,
+      eyeX: Math.max(105, W * 0.12) + 18,
+      eyeY: groundY - 76
+    };
+  }
+
+  // Dibujo del fondo de Incursión + Mansión X + Césped verde
+  function drawBackground(dt) {
+    // Cielo rojo de incursión
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.83);
+    skyGrad.addColorStop(0, '#190307');
+    skyGrad.addColorStop(0.45, '#5c0a16');
+    skyGrad.addColorStop(0.85, '#991b1b');
+    skyGrad.addColorStop(1, '#dc2626');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Planeta en colisión en el cielo (Incursión)
+    const px = W * 0.72;
+    const py = H * 0.21;
+    const pr = Math.min(W, H) * 0.16;
+    const planetGrad = ctx.createRadialGradient(px - pr * 0.3, py - pr * 0.3, pr * 0.1, px, py, pr);
+    planetGrad.addColorStop(0, '#fda4af');
+    planetGrad.addColorStop(0.5, '#be123c');
+    planetGrad.addColorStop(1, 'rgba(76, 5, 25, 0.15)');
+    ctx.fillStyle = planetGrad;
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Relámpagos ocasionales en el cielo
+    if (Math.random() < 0.025) {
+      ctx.strokeStyle = 'rgba(254, 202, 202, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let lx = W * (0.2 + Math.random() * 0.65);
+      let ly = 0;
+      ctx.moveTo(lx, ly);
+      for (let s = 0; s < 6; s++) {
+        lx += (Math.random() - 0.5) * 60;
+        ly += H * 0.11;
+        ctx.lineTo(lx, ly);
+      }
+      ctx.stroke();
+    }
+
+    // Silueta de la Mansión X en ruinas al fondo
+    const groundY = H * 0.83;
+    ctx.fillStyle = '#1f090d';
+    // Ala central
+    ctx.fillRect(W * 0.22, groundY - 145, 190, 145);
+    // Frontón triangular
+    ctx.beginPath();
+    ctx.moveTo(W * 0.21, groundY - 145);
+    ctx.lineTo(W * 0.22 + 95, groundY - 195);
+    ctx.lineTo(W * 0.22 + 200, groundY - 145);
+    ctx.closePath();
+    ctx.fill();
+    // Columnas
+    ctx.fillStyle = '#331016';
+    for (let c = 0; c < 4; c++) {
+      ctx.fillRect(W * 0.24 + c * 42, groundY - 140, 12, 140);
+    }
+    // Ala derecha dañada
+    ctx.fillStyle = '#1a070b';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.22 + 190, groundY - 115);
+    ctx.lineTo(W * 0.22 + 260, groundY - 122);
+    ctx.lineTo(W * 0.22 + 295, groundY - 75);
+    ctx.lineTo(W * 0.22 + 340, groundY - 95);
+    ctx.lineTo(W * 0.22 + 340, groundY);
+    ctx.lineTo(W * 0.22 + 190, groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ventanas con resplandor de fuego
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.55)';
+    ctx.fillRect(W * 0.25, groundY - 115, 18, 28);
+    ctx.fillRect(W * 0.31, groundY - 115, 18, 28);
+    ctx.fillRect(W * 0.39, groundY - 70, 22, 24);
+
+    // Suelo verde de césped
+    const grassGrad = ctx.createLinearGradient(0, groundY, 0, H);
+    grassGrad.addColorStop(0, '#166534');
+    grassGrad.addColorStop(0.35, '#14532d');
+    grassGrad.addColorStop(1, '#052e16');
+    ctx.fillStyle = grassGrad;
+    ctx.fillRect(0, groundY, W, H - groundY);
+
+    // Briznas de césped animadas
+    ctx.lineWidth = 2;
+    for (const b of grassBlades) {
+      if (b.x > W + 20) continue;
+      const sway = Math.sin(STATE.time * 2.6 + b.phase) * 4;
+      ctx.strokeStyle = b.tone > 0.5 ? '#22c55e' : '#15803d';
+      ctx.beginPath();
+      ctx.moveTo(b.x, groundY + 4);
+      ctx.quadraticCurveTo(b.x + sway * 0.5, groundY - b.h * 0.5, b.x + sway, groundY - b.h);
+      ctx.stroke();
+    }
+
+    // Cenizas flotantes de la incursión
+    ctx.fillStyle = 'rgba(254, 202, 202, 0.55)';
+    for (const a of ashes) {
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      if (a.x < -10) a.x = W + 10;
+      if (a.y > groundY) a.y = 10;
+      if (a.y < 0) a.y = groundY - 10;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Dibujo de Cyclops de rodillas estilo Avengers: Doomsday con desgaste progresivo
+  function drawCyclops() {
+    const pos = getCyclopsPos();
+    const fatigue = Math.min(1, (STATE.round - 1) * 0.2 + (1 - STATE.hp / STATE.maxHp) * 0.5);
+    const breathe = Math.sin(STATE.time * (3.2 + fatigue * 3.5)) * (1.8 + fatigue * 2.5);
+
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+
+    // Sombra en el césped
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 48, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pierna trasera apoyada de rodillas
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.roundRect(-34, -22, 38, 18, 6);
+    ctx.fill();
+    // Bota amarilla/dorada trasera
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath();
+    ctx.roundRect(-44, -18, 16, 15, 4);
+    ctx.fill();
+
+    // Pierna delantera flexionada (rodilla en alto)
+    ctx.fillStyle = '#1d4ed8';
+    ctx.beginPath();
+    ctx.roundRect(-4, -36, 20, 32, 7);
+    ctx.fill();
+    // Bota delantera
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.roundRect(-6, -12, 26, 14, 5);
+    ctx.fill();
+
+    // Torso táctico estilo película (azul marino oscuro con placas)
+    ctx.save();
+    ctx.translate(0, breathe);
+    ctx.fillStyle = '#172554';
+    ctx.beginPath();
+    ctx.roundRect(-20, -68, 42, 44, 10);
+    ctx.fill();
+
+    // Correas amarillas cruzadas en el pecho (icónicas de Cyclops)
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-16, -65);
+    ctx.lineTo(18, -32);
+    ctx.moveTo(18, -65);
+    ctx.lineTo(-16, -32);
+    ctx.stroke();
+
+    // Hebilla X-Men en el centro del pecho
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(1, -48, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Cinturón táctico
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(-20, -30, 42, 7);
+
+    // Desgaste del traje conforme pasan rondas o baja vida
+    if (fatigue > 0.25) {
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10, -56); ctx.lineTo(-2, -49);
+      ctx.moveTo(8, -42); ctx.lineTo(15, -36);
+      ctx.stroke();
+    }
+    if (fatigue > 0.55) {
+      // Rasgaduras adicionales y humo/chispas del traje
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.beginPath();
+      ctx.arc(-8, -40, 5, 0, Math.PI * 2);
+      ctx.fill();
+      if (Math.random() < 0.12) {
+        spawnSparks(pos.x - 5, pos.y - 45, '#94a3b8', 1, 35);
+      }
+    }
+
+    // Brazo derecho llevando la mano hacia el visor
+    ctx.strokeStyle = '#1e40af';
+    ctx.lineWidth = 11;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(14, -60);
+    ctx.lineTo(28, -68);
+    ctx.lineTo(22, -77);
+    ctx.stroke();
+    // Guante dorado
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(22, -77, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cabeza con capucha azul marino
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.arc(4, -77, 15, 0, Math.PI * 2);
+    ctx.fill();
+    // Mandíbula descubierta
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath();
+    ctx.arc(7, -71, 9, 0.1, Math.PI - 0.1);
+    ctx.fill();
+
+    // Visor de cuarzo rubí metálico
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.roundRect(-4, -82, 26, 9, 3);
+    ctx.fill();
+
+    // Ranura brillante del visor
+    ctx.fillStyle = (STATE.firing || STATE.ultActiveTimer > 0) ? '#ffffff' : '#ef4444';
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = (STATE.firing || STATE.ultActiveTimer > 0) ? 20 : 10;
+    ctx.fillRect(6, -80, 16, 5);
+    ctx.shadowBlur = 0;
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // Dibujo de los 4 Perfumes exactos según las fotografías
+  function drawPerfumeEnemy(e) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+
+    // Barra de vida sobre enemigos normales
+    if (e.type !== 'boss') {
+      const bw = e.w + 10;
+      const pct = Math.max(0, e.hp / e.maxHp);
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(-bw / 2, -e.h / 2 - 14, bw, 6);
+      ctx.fillStyle = pct > 0.45 ? '#4ade80' : '#f87171';
+      ctx.fillRect(-bw / 2, -e.h / 2 - 14, bw * pct, 6);
+    }
+
+    if (e.type === 'starry') {
+      // 1. STARRY NIGHT (Montale): Cilindro metálico degradado negro a fucsia, cuello dorado y colgante
+      const w = e.w, h = e.h;
+      const grad = ctx.createLinearGradient(0, -h / 2 + 24, 0, h / 2);
+      grad.addColorStop(0, '#09090b');
+      grad.addColorStop(0.45, '#1e1b2e');
+      grad.addColorStop(0.75, '#db2777');
+      grad.addColorStop(1, '#f43f5e');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2 + 24, w, h - 24, [14, 14, 5, 5]);
+      ctx.fill();
+
+      // Brillo metálico vertical
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(-w / 2 + 6, -h / 2 + 28, 6, h - 34);
+
+      // Cuello y atomizador dorado
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(-8, -h / 2 + 6, 16, 18);
+      ctx.fillRect(-13, -h / 2 + 12, 26, 4);
+      // Colgante estrella/emblema dorado
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, -h / 2 + 14);
+      ctx.lineTo(-18, -h / 2 + 24);
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-22, -h / 2 + 21, 7, 7);
+
+      // Etiqueta inferior
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-w / 2 + 4, h / 2 - 22, w - 8, 12);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 6px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('STARRY NIGHT', 0, h / 2 - 14);
+    }
+    else if (e.type === 'mandarin') {
+      // 2. MANDARIN SKY (Odyssey): Frasco naranja tipo cantimplora con asa y funda azul celeste
+      const w = e.w, h = e.h;
+      // Asa naranja lateral
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(w / 2 - 8, -h / 2 + 10, 16, 26, 5);
+      ctx.stroke();
+
+      // Cuerpo naranja base y tapa
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.roundRect(-w / 2 + 8, -h / 2, w - 16, 26, 5);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2 + 22, w, h - 22, 8);
+      ctx.fill();
+
+      // Funda azul celeste / turquesa con costuras
+      ctx.fillStyle = '#67e8f9';
+      ctx.beginPath();
+      ctx.roundRect(-w / 2 - 2, -h / 2 + 34, w + 4, h - 46, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#0e7490';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-w / 2, -h / 2 + 37, w, h - 52);
+
+      // Relieve texto
+      ctx.fillStyle = '#164e63';
+      ctx.font = 'bold 7px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('MANDARIN', 0, 2);
+      ctx.fillText('SKY', 0, 11);
+    }
+    else if (e.type === 'hawas') {
+      // 3. HAWAS ICE (Rasasi): Botella de vidrio azul hielo degradado y tapón blanco acanalado
+      const w = e.w, h = e.h;
+      // Tapón blanco acanalado
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath();
+      ctx.roundRect(-14, -h / 2, 28, 22, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-14, -h / 2 + 7); ctx.lineTo(14, -h / 2 + 7);
+      ctx.moveTo(-14, -h / 2 + 14); ctx.lineTo(14, -h / 2 + 14);
+      ctx.stroke();
+
+      // Cuerpo de vidrio degradado
+      const glassGrad = ctx.createLinearGradient(0, -h / 2 + 22, 0, h / 2);
+      glassGrad.addColorStop(0, 'rgba(203, 213, 225, 0.85)');
+      glassGrad.addColorStop(0.45, '#475569');
+      glassGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2 + 22, w, h - 22, 12);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('HAWAS', 0, -2);
+      ctx.font = 'bold 7px sans-serif';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillText('ICE', 0, 9);
+    }
+    else if (e.type === 'boss') {
+      // JEFE LÍDER: ART OF UNIVERSE (Lattafa Pride)
+      const w = e.w, h = e.h;
+
+      // Aura cósmica trasera
+      const aura = ctx.createRadialGradient(0, 0, 20, 0, 0, w * 1.15);
+      aura.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+      aura.addColorStop(1, 'rgba(29, 78, 216, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tapón semicircular plateado
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(0, -h / 2 + 30, 30, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(-30, -h / 2 + 30, 60, 12);
+
+      // Marco exterior azul marino oscuro
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2 + 40, w, h - 40, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Placa metálica frontal plateada
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-w / 2 + 10, -h / 2 + 50, w - 20, h - 60);
+
+      // Planeta rojo (izquierda)
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(-20, -14, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Saturno con anillo (derecha)
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.arc(20, -16, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(20, -16, 19, 5, -0.35, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Planeta Tierra azul/verde (inferior)
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(4, 34, 21, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(-2, 29, 8, 0, Math.PI * 2);
+      ctx.arc(11, 39, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Texto de marca
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'italic bold 9px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Art of Universe', 0, -h / 2 + 64);
+
+      // Escudo orbital si está activo
+      if (e.shieldTimer > 0) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, w * 0.92, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // Dibujo del Rayo Óptico Normal y el MEGARRAYO DEFINITIVO (4 segundos, casi toda la pantalla)
+  function drawOpticBeams(dt) {
+    const pos = getCyclopsPos();
+
+    // 1. MEGARRAYO DEFINITIVO [F] — Masivo, cubre casi toda la pantalla durante 4 segundos
+    if (STATE.ultActiveTimer > 0) {
+      const progress = STATE.ultActiveTimer / STATE.ultMaxDuration;
+      const pulse = Math.sin(STATE.time * 48) * 18;
+      const aimAngle = Math.atan2(STATE.mouseY - pos.eyeY, Math.max(120, STATE.mouseX - pos.eyeX));
+      const clampedAngle = Math.max(-0.42, Math.min(0.32, aimAngle));
+
+      ctx.save();
+      ctx.translate(pos.eyeX, pos.eyeY);
+      ctx.rotate(clampedAngle);
+
+      const beamLen = W * 1.35;
+      const nearHalfH = 42;
+      const farHalfH = H * 0.46 + pulse; // Cubre casi toda la pantalla verticalmente
+
+      // Halo exterior rojo carmesí gigante
+      const outerGrad = ctx.createLinearGradient(0, 0, beamLen, 0);
+      outerGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+      outerGrad.addColorStop(0.12, 'rgba(239, 68, 68, 0.92)');
+      outerGrad.addColorStop(0.7, 'rgba(220, 38, 38, 0.78)');
+      outerGrad.addColorStop(1, 'rgba(153, 27, 27, 0.35)');
+
+      ctx.fillStyle = outerGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -nearHalfH);
+      ctx.lineTo(beamLen, -farHalfH);
+      ctx.lineTo(beamLen, farHalfH);
+      ctx.lineTo(0, nearHalfH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Capa intermedia naranja/rubí incandescente
+      ctx.fillStyle = 'rgba(254, 202, 202, 0.65)';
+      ctx.beginPath();
+      ctx.moveTo(0, -nearHalfH * 0.62);
+      ctx.lineTo(beamLen, -farHalfH * 0.65);
+      ctx.lineTo(beamLen, farHalfH * 0.65);
+      ctx.lineTo(0, nearHalfH * 0.62);
+      ctx.closePath();
+      ctx.fill();
+
+      // Núcleo central blanco cegador
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(0, -nearHalfH * 0.28);
+      ctx.lineTo(beamLen, -farHalfH * 0.28);
+      ctx.lineTo(beamLen, farHalfH * 0.28);
+      ctx.lineTo(0, nearHalfH * 0.28);
+      ctx.closePath();
+      ctx.fill();
+
+      // Arcos eléctricos y anillos de choque a lo largo del megarrayo
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3.5;
+      for (let a = 0; a < 5; a++) {
+        ctx.beginPath();
+        ctx.moveTo(0, (a - 2) * 14);
+        for (let sx = 60; sx < beamLen; sx += 90) {
+          const spread = (sx / beamLen) * farHalfH * 0.85;
+          const jitter = (Math.random() - 0.5) * spread * 1.3;
+          ctx.lineTo(sx, jitter);
+        }
+        ctx.stroke();
+      }
+
+      // Esfera de energía masiva saliendo del visor
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#ef4444';
+      ctx.shadowBlur = 45;
+      ctx.beginPath();
+      ctx.arc(0, 0, 44 + Math.sin(STATE.time * 60) * 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.restore();
+
+      // Contador visual del Megarrayo
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`MEGARRAYO ÓPTICO TOTAL: ${STATE.ultActiveTimer.toFixed(1)}s`, W * 0.5, H * 0.92);
+      return;
+    }
+
+    // 2. Rayo Óptico Estándar con temblor y chispas
+    if (!STATE.firing) return;
+
+    const dx = Math.max(40, STATE.mouseX - pos.eyeX);
+    const dy = STATE.mouseY - pos.eyeY;
+    const dist = Math.hypot(dx, dy);
+    const ux = dx / dist;
+    const uy = dy / dist;
+
+    // Detectar primer enemigo en la línea del rayo para detener el haz allí
+    let hitDist = W * 1.25;
+    let hitEnemy = null;
+    for (const e of enemies) {
+      const ex = e.x - pos.eyeX;
+      const ey = e.y - pos.eyeY;
+      const proj = ex * ux + ey * uy;
+      if (proj > 0 && proj < hitDist) {
+        const perp = Math.abs(ex * uy - ey * ux);
+        if (perp < e.w * 0.55 + STATE.beamPower * 6) {
+          hitDist = proj;
+          hitEnemy = e;
+        }
+      }
+    }
+
+    const endX = pos.eyeX + ux * hitDist;
+    const endY = pos.eyeY + uy * hitDist;
+
+    // Temblor del rayo óptico
+    const wobble1 = Math.sin(STATE.time * 65) * (2.5 + STATE.beamPower * 1.4);
+    const wobble2 = Math.cos(STATE.time * 82) * (2.0 + STATE.beamPower * 1.2);
+    const baseWidth = 7 + STATE.beamPower * 5.5;
+
+    ctx.save();
+    // Resplandor rojo exterior
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+    ctx.lineWidth = baseWidth * 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pos.eyeX, pos.eyeY);
+    ctx.quadraticCurveTo(
+      (pos.eyeX + endX) * 0.5,
+      (pos.eyeY + endY) * 0.5 + wobble1,
+      endX,
+      endY + wobble2
+    );
+    ctx.stroke();
+
+    // Haz carmesí intermedio
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = baseWidth * 1.25;
+    ctx.stroke();
+
+    // Núcleo blanco brillante
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = baseWidth * 0.45;
+    ctx.stroke();
+    ctx.restore();
+
+    // Chispas en el punto de impacto
+    if (hitEnemy) {
+      spawnSparks(endX, endY, Math.random() > 0.4 ? '#fef08a' : '#f87171', 3, 210);
+      if (hitEnemy.type === 'boss' && hitEnemy.shieldTimer > 0) {
+        // El escudo orbital reduce el daño del rayo normal
+        hitEnemy.hp -= (18 * STATE.beamPower) * dt;
+      } else {
+        hitEnemy.hp -= (68 * STATE.beamPower) * dt;
+      }
+      // Recarga lenta de definitiva inversamente proporcional a la potencia manual
+      const chargeFactor = 1 / Math.pow(STATE.beamPower, 1.35);
+      STATE.ultCharge = Math.min(100, STATE.ultCharge + 14 * chargeFactor * dt);
+    }
+  }
+
+  function updateHud() {
+    document.getElementById('hp-text').textContent = `${Math.max(0, Math.ceil(STATE.hp))}%`;
+    document.getElementById('hp-fill').style.width = `${Math.max(0, (STATE.hp / STATE.maxHp) * 100)}%`;
+
+    const ultPct = Math.floor(STATE.ultCharge);
+    document.getElementById('ult-text').textContent = STATE.ultActiveTimer > 0 ? 'ACTIVA' : `${ultPct}%`;
+    document.getElementById('ult-fill').style.width = `${STATE.ultActiveTimer > 0 ? (STATE.ultActiveTimer / STATE.ultMaxDuration) * 100 : ultPct}%`;
+
+    const ultBtn = document.getElementById('btn-ult');
+    if (ultPct >= 100 && STATE.ultActiveTimer <= 0) {
+      ultBtn.classList.add('ult-ready');
+    } else {
+      ultBtn.classList.remove('ult-ready');
+    }
+
+    document.getElementById('score-label').textContent = `${STATE.score.toLocaleString()} PTS`;
+    document.getElementById('power-label').textContent = `${STATE.beamPower.toFixed(2)}x`;
+
+    const rateDesc = STATE.beamPower <= 1.25 ? 'Rápida' : STATE.beamPower <= 2.0 ? 'Moderada' : 'Lenta (Alta Potencia)';
+    document.getElementById('charge-rate-label').textContent = `Recarga Definitiva: ${rateDesc}`;
+
+    if (STATE.mode === 'story') {
+      document.getElementById('wave-label').textContent =
+        STATE.round < STATE.maxStoryRounds
+          ? `INCURSIÓN — RONDA ${STATE.round} / ${STATE.maxStoryRounds}`
+          : 'INCURSIÓN FINAL — JEFE LÍDER';
+    } else {
+      document.getElementById('wave-label').textContent = `MODO INFINITO — OLEADA ${STATE.round}`;
+    }
+
+    const fatiguePct = Math.min(100, Math.round((STATE.round - 1) * 18 + (100 - STATE.hp) * 0.4));
+    const fatigueEl = document.getElementById('fatigue-label');
+    if (fatiguePct < 30) fatigueEl.textContent = 'ESTADO DEL TRAJE: ÓPTIMO';
+    else if (fatiguePct < 65) fatigueEl.textContent = 'ESTADO DEL TRAJE: DESGASTADO POR INCURSIÓN';
+    else fatigueEl.textContent = 'ESTADO DEL TRAJE: DAÑO CRÍTICO / FATIGA ALTA';
+  }
+
+  // Tabla de puntuaciones máximas persistente
+  function loadLeaderboard() {
+    try {
+      return JSON.parse(localStorage.getItem('xmen_perfume_scores') || '[]');
+    } catch { return []; }
+  }
+  function saveLeaderboard(list) {
+    try {
+      localStorage.setItem('xmen_perfume_scores', JSON.stringify(list.slice(0, 6)));
+    } catch {}
+  }
+  function renderLeaderboard() {
+    const tbody = document.getElementById('leaderboard-body');
+    const list = loadLeaderboard();
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">Aún no hay récords guardados.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map((row, idx) =>
+      `<tr><td>${idx + 1}</td><td><b>${row.name}</b></td><td>${row.mode}</td><td>${row.round}</td><td style="color:#fde047;">${row.score.toLocaleString()}</td></tr>`
+    ).join('');
+  }
+
+  document.getElementById('save-score-btn').onclick = () => {
+    const raw = (document.getElementById('initials-input').value || 'XMN').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'XMN';
+    const list = loadLeaderboard();
+    list.push({
+      name: raw,
+      mode: STATE.mode === 'story' ? 'Historia' : 'Infinito',
+      round: STATE.round,
+      score: STATE.score
+    });
+    list.sort((a, b) => b.score - a.score);
+    saveLeaderboard(list);
+    renderLeaderboard();
+    document.getElementById('save-score-box').classList.add('hidden');
+  };
+
+  function showEndScreen(victory) {
+    STATE.running = false;
+    STATE.firing = false;
+    document.getElementById('end-title').textContent = victory ? '¡INCURSIÓN SUPERADA!' : 'CYCLOPS HA CAÍDO';
+    document.getElementById('end-subtitle').textContent = victory
+      ? `La nave de los X-Men despegó a salvo tras derrotar a Art of Universe. Puntuación: ${STATE.score.toLocaleString()} PTS.`
+      : `Resististe hasta la Ronda ${STATE.round}. Puntuación final: ${STATE.score.toLocaleString()} PTS.`;
+    document.getElementById('save-score-box').classList.remove('hidden');
+    renderLeaderboard();
+    document.getElementById('end-screen').classList.remove('hidden');
+  }
+
+  // Final cinematográfico: despegue del Blackbird de los X-Men escapando de la incursión
+  function startVictoryCinematic() {
+    STATE.mode = 'cinematic';
+    STATE.cinematicTimer = 0;
+    STATE.blackbirdX = W * 0.24;
+    STATE.blackbirdY = H * 0.78;
+    enemies.length = 0;
+    projectiles.length = 0;
+    document.getElementById('boss-hud').style.display = 'none';
+    playTone(140, 'sawtooth', 2.2, 0.14, 340);
+  }
+
+  function drawCinematicBlackbird(dt) {
+    STATE.cinematicTimer += dt;
+    STATE.blackbirdX += 260 * dt;
+    STATE.blackbirdY -= 145 * dt;
+
+    spawnSparks(STATE.blackbirdX - 75, STATE.blackbirdY + 14, '#38bdf8', 4, 140);
+
+    ctx.save();
+    ctx.translate(STATE.blackbirdX, STATE.blackbirdY);
+    ctx.rotate(-0.24);
+
+    // Propulsores azules
+    ctx.fillStyle = '#38bdf8';
+    ctx.shadowColor = '#0284c7';
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.ellipse(-82, 6, 26, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Fuselaje sigiloso Blackbird X-Men
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(95, 0);
+    ctx.lineTo(-45, -24);
+    ctx.lineTo(-80, -8);
+    ctx.lineTo(-75, 12);
+    ctx.lineTo(-30, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cabina dorada
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.ellipse(38, -5, 22, 6, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('¡EL BLACKBIRD DESPEGA! ESCAPANDO DE LA INCURSIÓN...', W * 0.5, H * 0.22);
+
+    if (STATE.cinematicTimer >= 4.2) {
+      showEndScreen(true);
+    }
+  }
+
+  // Bucle principal de actualización
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    STATE.time += dt;
+
+    ctx.save();
+    if (STATE.shake > 0) {
+      const sx = (Math.random() - 0.5) * STATE.shake;
+      const sy = (Math.random() - 0.5) * STATE.shake;
+      ctx.translate(sx, sy);
+      STATE.shake = Math.max(0, STATE.shake - 45 * dt);
+    }
+
+    drawBackground(dt);
+
+    if (STATE.mode === 'cinematic') {
+      drawCinematicBlackbird(dt);
+    } else if (STATE.running) {
+      // Actualización del Megarrayo Definitivo [F]
+      if (STATE.ultActiveTimer > 0) {
+        STATE.ultActiveTimer = Math.max(0, STATE.ultActiveTimer - dt);
+        STATE.shake = Math.max(STATE.shake, 9);
+        const pos = getCyclopsPos();
+        const aimAngle = Math.max(-0.42, Math.min(0.32, Math.atan2(STATE.mouseY - pos.eyeY, Math.max(120, STATE.mouseX - pos.eyeX))));
+
+        // Dañar masivamente a todos los enemigos dentro del cono gigante
+        for (const e of enemies) {
+          const dx = e.x - pos.eyeX;
+          const dy = e.y - pos.eyeY;
+          const dist = Math.hypot(dx, dy);
+          const ang = Math.atan2(dy, dx);
+          if (dx > 0 && Math.abs(ang - aimAngle) < 0.45) {
+            e.hp -= 440 * dt;
+            if (Math.random() < 0.45) {
+              spawnSparks(e.x, e.y, '#fef08a', 3, 240);
+            }
+          }
+        }
+      }
+
+      // Generación de oleadas
+      if (!STATE.bossSpawned) {
+        STATE.spawnTimer -= dt;
+        if (STATE.spawnTimer <= 0) {
+          if (STATE.mode === 'story' && STATE.round === STATE.maxStoryRounds) {
+            spawnEnemy('boss');
+            STATE.bossSpawned = true;
+          } else {
+            spawnEnemy();
+            STATE.spawnTimer = Math.max(0.65, 1.85 - STATE.round * 0.14);
+          }
+        }
+      }
+
+      // Actualizar enemigos
+      const cyc = getCyclopsPos();
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        e.phase += dt * 3;
+
+        if (e.type === 'boss') {
+          if (e.x > e.targetX) e.x += e.vx * dt;
+          e.y = H * 0.46 + Math.sin(e.phase * 0.7) * (H * 0.18);
+          if (e.shieldTimer > 0) e.shieldTimer -= dt;
+
+          // Actualizar barra de jefe
+          document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil((e.hp / e.maxHp) * 100))}%`;
+          document.getElementById('boss-fill').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+
+          e.shootTimer -= dt;
+          if (e.shootTimer <= 0) {
+            e.shootTimer = 1.45;
+            // Ráfaga cósmica triple hacia Cyclops
+            for (let s = -1; s <= 1; s++) {
+              const ang = Math.atan2(cyc.y - 45 - e.y, cyc.x - e.x) + s * 0.16;
+              projectiles.push({
+                x: e.x - 40, y: e.y,
+                vx: Math.cos(ang) * 330,
+                vy: Math.sin(ang) * 330,
+                r: 9, color: '#38bdf8', dmg: 12
+              });
+            }
+          }
+
+          e.specialTimer -= dt;
+          if (e.specialTimer <= 0) {
+            e.specialTimer = 5.2;
+            const roll = Math.random();
+            if (roll < 0.34) {
+              e.shieldTimer = 2.6; // Escudo orbital
+            } else if (roll < 0.68) {
+              // Invoca dos perfumes aliados
+              spawnEnemy('starry');
+              spawnEnemy('hawas');
+            } else {
+              // Lluvia de meteoros planetarios
+              for (let m = 0; m < 4; m++) {
+                projectiles.push({
+                  x: cyc.x + 60 + m * 120,
+                  y: -30 - m * 40,
+                  vx: -90,
+                  vy: 340,
+                  r: 13,
+                  color: '#f97316',
+                  dmg: 15
+                });
+              }
+            }
+          }
+        } else {
+          e.x += e.vx * dt;
+          if (e.type === 'hawas') {
+            e.y += Math.sin(e.phase * 1.4) * 95 * dt;
+          }
+          e.shootTimer -= dt;
+          if (e.shootTimer <= 0 && e.x < W - 40 && e.x > cyc.x + 90) {
+            e.shootTimer = e.type === 'starry' ? 1.8 : 2.3;
+            const ang = Math.atan2(cyc.y - 45 - e.y, cyc.x - e.x);
+            const pColor = e.type === 'starry' ? '#f472b6' : e.type === 'mandarin' ? '#fb923c' : '#7dd3fc';
+            projectiles.push({
+              x: e.x - 20, y: e.y - 10,
+              vx: Math.cos(ang) * 280,
+              vy: Math.sin(ang) * 280,
+              r: 7, color: pColor, dmg: e.type === 'mandarin' ? 13 : 8
+            });
+          }
+        }
+
+        // Colisión directa con Cyclops
+        if (e.x < cyc.x + 36) {
+          STATE.hp -= (e.type === 'mandarin' ? 22 : 14);
+          STATE.shake = 12;
+          spawnSparks(cyc.x + 20, cyc.y - 45, '#ef4444', 14, 180);
+          enemies.splice(i, 1);
+          continue;
+        }
+
+        // Eliminación de enemigo
+        if (e.hp <= 0) {
+          STATE.score += e.scoreVal;
+          const chargeFactor = 1 / Math.pow(STATE.beamPower, 1.35);
+          STATE.ultCharge = Math.min(100, STATE.ultCharge + 14 * chargeFactor);
+          spawnSparks(e.x, e.y, '#fde047', 22, 260);
+          playTone(180, 'square', 0.18, 0.08, 55);
+
+          const wasBoss = e.type === 'boss';
+          enemies.splice(i, 1);
+
+          if (wasBoss) {
+            if (STATE.mode === 'story') {
+              updateHud();
+              startVictoryCinematic();
+              break;
+            } else {
+              STATE.bossSpawned = false;
+              document.getElementById('boss-hud').style.display = 'none';
+              STATE.round++;
+              STATE.hp = Math.min(100, STATE.hp + 25);
+            }
+          } else {
+            STATE.roundKills++;
+            if (STATE.roundKills >= STATE.roundTarget) {
+              STATE.roundKills = 0;
+              STATE.round++;
+              STATE.roundTarget += 3;
+              STATE.hp = Math.min(100, STATE.hp + 12);
+              if (STATE.mode === 'endless' && STATE.round % 4 === 0) {
+                spawnEnemy('boss');
+                STATE.bossSpawned = true;
+              }
+            }
+          }
+        }
+      }
+
+      // Actualizar proyectiles enemigos
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        // Si el Megarrayo Definitivo está activo, desintegra proyectiles al instante
+        if (STATE.ultActiveTimer > 0) {
+          spawnSparks(p.x, p.y, '#fef08a', 4, 120);
+          projectiles.splice(i, 1);
+          continue;
+        }
+
+        if (Math.hypot(p.x - cyc.x, p.y - (cyc.y - 45)) < p.r + 24) {
+          STATE.hp -= p.dmg;
+          STATE.shake = 10;
+          spawnSparks(p.x, p.y, p.color, 10, 150);
+          playTone(120, 'sawtooth', 0.14, 0.08, 60);
+          projectiles.splice(i, 1);
+          continue;
+        }
+        if (p.x < -30 || p.y > H + 30) projectiles.splice(i, 1);
+      }
+
+      if (STATE.hp <= 0) {
+        STATE.hp = 0;
+        updateHud();
+        showEndScreen(false);
+      }
+    }
+
+    // Dibujo de entidades
+    drawCyclops();
+    for (const e of enemies) drawPerfumeEnemy(e);
+    if (STATE.running) drawOpticBeams(dt);
+
+    // Proyectiles
+    for (const p of projectiles) {
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Partículas y chispas
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 260 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Destello de pantalla al activar la definitiva
+    if (STATE.flashAlpha > 0) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${STATE.flashAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+      STATE.flashAlpha = Math.max(0, STATE.flashAlpha - 1.8 * dt);
+    }
+
+    ctx.restore();
+    if (STATE.running) updateHud();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
